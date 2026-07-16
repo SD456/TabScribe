@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TabScribe — audio to guitar tab</title>
+<style>
+  :root{
+    --tolex:#26221e;        /* amp cabinet */
+    --tolex-2:#2e2924;
+    --panel:#efe6d3;        /* cream control panel */
+    --panel-edge:#d9cdb4;
+    --ink:#211d18;
+    --dim:#7a7062;
+    --gold:#b98a2f;         /* jack-plate brass */
+    --gold-2:#8f6a20;
+    --ok:#3d6b3f;
+    --err:#8c3a2b;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse at 50% -10%, #3a342d 0%, transparent 55%),
+      repeating-linear-gradient(45deg, var(--tolex) 0 3px, var(--tolex-2) 3px 6px);
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    display:flex;align-items:center;justify-content:center;padding:28px 16px;
+  }
+  .amp{
+    width:100%;max-width:680px;
+    background:linear-gradient(180deg,#f4ecdb,var(--panel) 30%);
+    border:1px solid var(--panel-edge);
+    border-radius:10px;
+    box-shadow:0 1px 0 rgba(255,255,255,.35) inset, 0 18px 50px rgba(0,0,0,.55);
+    padding:34px 38px 30px;
+  }
+  header{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:12px}
+  h1{font-size:26px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+  h1 span{color:var(--gold-2)}
+  .model{font-family:"Courier New",monospace;font-size:11px;color:var(--dim);letter-spacing:.08em}
+  .lede{margin:14px 0 22px;font-size:13.5px;color:var(--dim);line-height:1.5}
+
+  /* signature: drop zone drawn as six tab strings */
+  .drop{
+    position:relative;border:1.5px solid var(--ink);border-radius:6px;
+    padding:30px 20px;cursor:pointer;background:#fbf6ea;
+    transition:background .15s;
+  }
+  .drop:hover,.drop.over{background:#fff9ec}
+  .drop:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .strings{display:block;width:100%}
+  .strings line{stroke:#a99c84;stroke-width:1;transition:stroke .2s}
+  .drop.over .strings line,.drop:hover .strings line{stroke:var(--gold-2)}
+  .drop .label{
+    position:absolute;inset:0;display:flex;flex-direction:column;gap:4px;
+    align-items:center;justify-content:center;text-align:center;pointer-events:none;
+  }
+  .drop .label b{font-family:"Courier New",monospace;font-size:15px;background:#fbf6ea;padding:0 8px}
+  .drop:hover .label b,.drop.over .label b{background:#fff9ec}
+  .drop .label small{font-size:11.5px;color:var(--dim);background:inherit}
+  .drop .file-name{font-family:"Courier New",monospace;font-size:12.5px;color:var(--gold-2);background:#fbf6ea;padding:0 8px}
+
+  form .row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  label{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+  input[type=text],input[type=number],select{
+    width:100%;padding:9px 10px;font-size:14px;color:var(--ink);
+    background:#fbf6ea;border:1px solid #c9bda3;border-radius:4px;
+  }
+  input:focus,select:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+  .go{
+    margin-top:22px;width:100%;padding:13px;font-size:14px;font-weight:800;
+    letter-spacing:.18em;text-transform:uppercase;color:#fff8ea;
+    background:linear-gradient(180deg,var(--gold),var(--gold-2));
+    border:1px solid #6f5218;border-radius:5px;cursor:pointer;
+    box-shadow:0 1px 0 rgba(255,255,255,.4) inset;
+  }
+  .go:hover{filter:brightness(1.06)} .go:disabled{opacity:.55;cursor:wait}
+  .go:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+
+  .status{margin-top:16px;font-size:13px;min-height:1.2em}
+  .status.err{color:var(--err)} .status.ok{color:var(--ok)}
+  .result{
+    margin-top:18px;border:1.5px solid var(--ink);border-radius:6px;background:#fbf6ea;
+    padding:16px 18px;display:none;
+  }
+  .result.show{display:block}
+  .result dl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}
+  .result dt{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .result dd{font-family:"Courier New",monospace;font-size:15px;font-weight:700}
+  .dl{
+    display:inline-block;padding:10px 16px;font-size:13px;font-weight:700;
+    color:#fff8ea;background:var(--ink);border-radius:4px;text-decoration:none;letter-spacing:.08em;
+  }
+  .dl:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  footer{margin-top:20px;font-size:10.5px;color:var(--dim);font-family:"Courier New",monospace}
+  @media (max-width:520px){form .row{grid-template-columns:1fr}.result dl{grid-template-columns:1fr 1fr}.amp{padding:26px 22px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="amp">
+  <header>
+    <h1>Tab<span>Scribe</span></h1>
+    <div class="model">MODEL TS-1 · AUDIO → TAB</div>
+  </header>
+  <p class="lede">Feed it an isolated guitar recording — a riff, a solo, a fingerstyle take — and it returns a printable PDF tab with tempo, tuning and measure numbers.</p>
+
+  <form id="f">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop an audio file">
+      <svg class="strings" viewBox="0 0 600 96" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="0" y1="8"  x2="600" y2="8"/><line x1="0" y1="24" x2="600" y2="24"/>
+        <line x1="0" y1="40" x2="600" y2="40"/><line x1="0" y1="56" x2="600" y2="56"/>
+        <line x1="0" y1="72" x2="600" y2="72"/><line x1="0" y1="88" x2="600" y2="88"/>
+      </svg>
+      <div class="label" id="dropLabel">
+        <b>Drop audio here</b>
+        <small>or click to browse · mp3 wav flac ogg m4a · max 40 MB</small>
+      </div>
+      <input type="file" id="file" accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*" hidden>
+    </div>
+
+    <div class="row">
+      <div><label for="title">Title</label><input type="text" id="title" name="title" placeholder="Untitled riff"></div>
+      <div><label for="artist">Artist</label><input type="text" id="artist" name="artist" placeholder=""></div>
+      <div>
+        <label for="tuning">Tuning</label>
+        <select id="tuning" name="tuning">
+          {% for key, t in tunings.items() %}
+          <option value="{{ key }}" {{ 'selected' if key == 'standard' }}>{{ t.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div><label for="tempo">Tempo override (BPM, optional)</label>
+        <input type="number" id="tempo" name="tempo" min="30" max="300" placeholder="auto-detect"></div>
+      <div>
+        <label for="engine">Engine</label>
+        <select id="engine" name="engine">
+          <option value="auto" selected>Auto</option>
+          <option value="poly">Polyphonic — chords (basic-pitch)</option>
+          <option value="mono">Monophonic — single lines (pYIN)</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="go" id="go" type="submit">Transcribe</button>
+    <p class="status" id="status" role="status"></p>
+  </form>
+
+  <section class="result" id="result" aria-live="polite">
+    <dl>
+      <div><dt>Tempo</dt><dd id="rTempo"></dd></div>
+      <div><dt>Notes</dt><dd id="rNotes"></dd></div>
+      <div><dt>Measures</dt><dd id="rMeasures"></dd></div>
+      <div><dt>Length</dt><dd id="rLength"></dd></div>
+    </dl>
+    <a class="dl" id="dl" href="#">Download PDF</a>
+    <a class="dl" id="dlx" href="#" style="margin-left:10px;background:transparent;color:var(--ink);border:1.5px solid var(--ink)">MusicXML — open in Guitar Pro / MuseScore</a>
+  </section>
+
+  <footer>Works best on clean, single-guitar recordings. Always verify the tricky bits by ear.</footer>
+</main>
+
+<script>
+const drop = document.getElementById('drop'),
+      fileInput = document.getElementById('file'),
+      label = document.getElementById('dropLabel'),
+      form = document.getElementById('f'),
+      go = document.getElementById('go'),
+      status = document.getElementById('status'),
+      result = document.getElementById('result');
+let file = null;
+
+function setFile(f){
+  file = f;
+  label.innerHTML = '<b class="file-name">' + f.name.replace(/[<>&]/g,'') + '</b><small>ready — hit Transcribe</small>';
+}
+drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); fileInput.click(); }});
+fileInput.addEventListener('change', () => fileInput.files[0] && setFile(fileInput.files[0]));
+['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => e.dataTransfer.files[0] && setFile(e.dataTransfer.files[0]));
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!file){ status.className='status err'; status.textContent='Pick an audio file first.'; return; }
+  go.disabled = true; result.classList.remove('show');
+  status.className='status'; status.textContent='Listening… (longer files take a moment)';
+  const fd = new FormData(form);
+  fd.append('audio', file);
+  try{
+    const r = await fetch('/transcribe', { method:'POST', body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Server error');
+    status.className='status ok'; status.textContent='Done.';
+    rTempo.textContent = j.tempo + ' BPM';
+    rNotes.textContent = j.notes;
+    rMeasures.textContent = j.measures;
+    rLength.textContent = j.length;
+    dl.href = '/download/' + j.job + '?name=' + encodeURIComponent(j.title);
+    dlx.href = '/download/' + j.job + '?fmt=musicxml&name=' + encodeURIComponent(j.title);
+    result.classList.add('show');
+  }catch(err){
+    status.className='status err'; status.textContent = err.message;
+  }finally{ go.disabled = false; }
+});
+</script>
+</body>
+</html>
