@@ -1,0 +1,24 @@
+[project]
+name = "tabscribe"
+version = "0.2.3"
+description = "Transcribe guitar audio into tab: PDF + MusicXML, chords, bends, hammer-ons"
+requires-python = ">=3.10"
+dependencies = ["librosa>=0.10", "soundfile", "reportlab", "flask", "numpy"]
+
+[project.optional-dependencies]
+poly = ["onnxruntime", "pretty-midi", "resampy>=0.2.2,<0.4.3",
+        "mir-eval", "scikit-learn", "typing-extensions", "setuptools<81"]
+
+[project.scripts]
+tabscribe = "tabscribe.cli:main"
+tabscribe-web = "tabscribe.web:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-data]
+tabscribe = ["templates/*.html"]
+
+[project.license]
+text = "MIT"

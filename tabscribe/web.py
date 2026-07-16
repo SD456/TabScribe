@@ -9,7 +9,24 @@ from .cli import transcribe
 from .fretboard import TUNINGS
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024  # 40 MB
+app.config["MAX_CONTENT_LENGTH"] = 300 * 1024 * 1024  # 300 MB (WAVs are big)
+
+
+@app.errorhandler(413)
+def too_large(_e):
+    return jsonify(error="File too large (limit 300 MB). Try exporting a "
+                         "shorter section or an mp3."), 413
+
+
+@app.errorhandler(500)
+def server_error(_e):
+    return jsonify(error="Something went wrong on the server — check the "
+                         "console window for details."), 500
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return "", 204
 
 JOBS_DIR = os.path.join(tempfile.gettempdir(), "tabscribe-jobs")
 os.makedirs(JOBS_DIR, exist_ok=True)

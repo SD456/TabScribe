@@ -18,7 +18,24 @@ Guitar Pro, MuseScore or TuxGuitar.
 - **Six tunings** — standard, drop D, half-step down, drop C, open G, DADGAD.
 - **Two interfaces** — a drag-and-drop web UI and a CLI.
 
-## Install
+## Quick start (no terminal knowledge needed)
+
+Download/clone the project, then:
+
+| OS | Do this |
+|---|---|
+| **Windows** | double-click `launch.bat` |
+| **macOS** | double-click `launch-macos.command` (first time: right-click it, choose Open) |
+| **Linux** | run `./launch.sh` |
+
+The launcher checks for Python 3.10+ (and points you to the installer if
+missing), creates a private `.venv`, installs everything — including the
+polyphonic engine and a bundled ffmpeg if your system has none — then starts
+the web UI and opens your browser at http://127.0.0.1:5309. The first run
+downloads packages and takes a few minutes; after that it starts in seconds.
+Delete the `.venv` folder to force a clean reinstall.
+
+## Install (manual)
 
 ```bash
 pip install .                # core: mono engine + PDF + MusicXML + web UI
